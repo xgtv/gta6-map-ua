@@ -1,0 +1,2276 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <title>GTA 6 — Інтерактивна карта Leonida (Леоніди) українською</title>
+  <meta
+    name="description"
+    content="Інтерактивна україномовна карта Леоніди з GTA 6: колекційки, активності, локації та реальні прототипи у Флориді з фільтрами по районах і трекером прогресу."
+  />
+  <meta name="theme-color" content="#0F1D30" />
+  <link
+    rel="icon"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='44' fill='%23FF5FA2'/><circle cx='50' cy='50' r='18' fill='%23fff'/></svg>"
+  />
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
+  <style>
+    :root {
+      --bg: #0a1424;
+      --panel: rgba(13, 21, 38, 0.94);
+      --panel-solid: #0d1526;
+      --panel-border: rgba(148, 163, 184, 0.22);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #ff5fa2;
+      --accent-2: #38bdf8;
+      --ok: #22c55e;
+      --card: rgba(30, 41, 59, 0.72);
+      --chip-bg: rgba(30, 41, 59, 0.85);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body, #map {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+    }
+
+    .leaflet-container {
+      background: #0a1729;
+      font-family: inherit;
+    }
+
+    .leaflet-control-zoom {
+      border: 1px solid var(--panel-border) !important;
+      border-radius: 10px !important;
+      overflow: hidden;
+      margin-top: 112px !important;
+      margin-right: 12px !important;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4) !important;
+    }
+
+    body.is-embed .leaflet-control-zoom {
+      margin-top: 64px !important;
+    }
+
+    .leaflet-control-zoom a {
+      background: var(--panel) !important;
+      color: var(--text) !important;
+      border-color: var(--panel-border) !important;
+    }
+
+    .leaflet-control-zoom a:hover {
+      background: rgba(255, 95, 162, 0.22) !important;
+    }
+
+    /* Піни та підписи районів */
+    .gta-pin {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.14s ease, opacity 0.14s ease;
+      cursor: pointer;
+    }
+
+    .gta-pin:hover {
+      transform: scale(1.18);
+      z-index: 999 !important;
+    }
+
+    .gta-pin.is-found {
+      opacity: 0.4;
+      filter: grayscale(0.55);
+    }
+
+    .gta-pin.is-selected {
+      transform: scale(1.24);
+      filter: drop-shadow(0 0 8px rgba(255, 95, 162, 0.95));
+      z-index: 1000 !important;
+    }
+
+    .gta-pin img {
+      width: 28px;
+      height: 32px;
+      object-fit: contain;
+      pointer-events: none;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.65));
+    }
+
+    .gta-pin-circle {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid #ffffff;
+      box-shadow: 0 3px 9px rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    .district-map-label {
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      text-shadow:
+        0 1px 4px rgba(0, 0, 0, 0.95),
+        0 0 10px rgba(0, 0, 0, 0.85);
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+      transition: color 0.15s ease, transform 0.15s ease;
+    }
+
+    .district-map-label:hover,
+    .district-map-label.is-active {
+      color: var(--accent);
+      transform: scale(1.06);
+    }
+
+    .district-tooltip {
+      background: rgba(13, 21, 38, 0.94);
+      border: 1px solid rgba(255, 95, 162, 0.6);
+      color: #f8fafc;
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Верхня панель */
+    .topbar {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 1000;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .topbar > * {
+      pointer-events: auto;
+    }
+
+    .brand-box {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(12px);
+      border-radius: 12px;
+      padding: 7px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 14px;
+      letter-spacing: 0.2px;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1 1 220px;
+      max-width: 360px;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 40px;
+      padding: 0 34px 0 14px;
+      border-radius: 12px;
+      border: 1px solid var(--panel-border);
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .search-results {
+      position: absolute;
+      top: 46px;
+      left: 0;
+      right: 0;
+      max-height: 340px;
+      overflow-y: auto;
+      background: var(--panel-solid);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+      display: none;
+      z-index: 1200;
+    }
+
+    .search-results.open {
+      display: block;
+    }
+
+    .search-group-hdr {
+      padding: 6px 12px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--muted);
+      background: rgba(30, 41, 59, 0.5);
+    }
+
+    .search-item {
+      padding: 8px 12px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .search-item:hover {
+      background: rgba(255, 95, 162, 0.16);
+    }
+
+    .search-item-meta {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .btn {
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 1px solid var(--panel-border);
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+      transition: border-color 0.15s ease, background 0.15s ease;
+      text-decoration: none;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+    }
+
+    .btn.active {
+      border-color: var(--accent);
+      background: rgba(255, 95, 162, 0.22);
+    }
+
+    /* Смуга швидких фільтрів по районах */
+    .district-bar {
+      position: fixed;
+      top: 60px;
+      left: 12px;
+      right: 12px;
+      z-index: 985;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 2px 2px 6px;
+      scrollbar-width: none;
+      pointer-events: none;
+    }
+
+    .district-bar::-webkit-scrollbar { display: none; }
+
+    .district-chip {
+      pointer-events: auto;
+      flex: 0 0 auto;
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid var(--panel-border);
+      background: var(--panel);
+      backdrop-filter: blur(10px);
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.32);
+      transition: all 0.14s ease;
+    }
+
+    .district-chip:hover {
+      border-color: var(--accent);
+    }
+
+    .district-chip.active {
+      background: linear-gradient(135deg, rgba(255, 95, 162, 0.9), rgba(219, 39, 119, 0.9));
+      border-color: #fda4af;
+      color: #ffffff;
+    }
+
+    .district-chip .chip-count {
+      font-size: 10.5px;
+      opacity: 0.82;
+    }
+
+    body.is-embed .district-bar {
+      display: none;
+    }
+
+    /* Бічна панель фільтрів */
+    .sidebar {
+      position: fixed;
+      top: 100px;
+      left: 12px;
+      bottom: 44px;
+      width: 350px;
+      max-width: calc(100vw - 24px);
+      z-index: 990;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(14px);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    body.is-embed .sidebar {
+      top: 60px;
+    }
+
+    .sidebar.collapsed {
+      transform: translateX(calc(-100% - 24px));
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .sidebar-head {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--panel-border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .district-active-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: rgba(255, 95, 162, 0.16);
+      border: 1px solid rgba(255, 95, 162, 0.5);
+      font-size: 12px;
+    }
+
+    .district-active-banner.open {
+      display: flex;
+    }
+
+    .progress-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.2);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.2s ease;
+    }
+
+    .toolbar-mini {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .btn-sm {
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 8px;
+      border: 1px solid var(--panel-border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn-sm:hover {
+      border-color: var(--accent);
+    }
+
+    .btn-sm.primary {
+      background: rgba(255, 95, 162, 0.24);
+      border-color: var(--accent);
+    }
+
+    .sidebar-body {
+      padding: 10px 14px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .group-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .group-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+    }
+
+    .group-toggle {
+      font-size: 10.5px;
+      color: var(--accent-2);
+      background: transparent;
+      border: 0;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+
+    .group-toggle:hover {
+      text-decoration: underline;
+    }
+
+    .cat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .cat-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 9px;
+      cursor: pointer;
+      font-size: 12px;
+      background: rgba(30, 41, 59, 0.35);
+      border: 1px solid transparent;
+      user-select: none;
+    }
+
+    .cat-row:hover {
+      background: rgba(51, 65, 85, 0.58);
+    }
+
+    .cat-row.is-off {
+      opacity: 0.45;
+    }
+
+    .cat-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .cat-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .cat-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cat-count {
+      font-size: 11px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    /* Картка вибраної точки */
+    .detail-card {
+      position: fixed;
+      right: 12px;
+      bottom: 44px;
+      width: 370px;
+      max-width: calc(100vw - 24px);
+      max-height: calc(100vh - 150px);
+      overflow-y: auto;
+      z-index: 995;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(14px);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+      display: none;
+    }
+
+    .detail-card.open {
+      display: block;
+    }
+
+    .detail-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .detail-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .detail-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .detail-img {
+      width: 100%;
+      border-radius: 10px;
+      margin-top: 10px;
+      max-height: 210px;
+      object-fit: cover;
+      border: 1px solid var(--panel-border);
+      cursor: zoom-in;
+    }
+
+    .detail-desc {
+      font-size: 13px;
+      line-height: 1.45;
+      margin: 10px 0;
+      color: #e2e8f0;
+    }
+
+    .detail-meta {
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--card);
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .detail-meta a {
+      color: var(--accent-2);
+      text-decoration: none;
+    }
+
+    .detail-meta a:hover {
+      text-decoration: underline;
+    }
+
+    .detail-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn-found {
+      flex: 1 1 160px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--panel-border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-found.is-found {
+      background: rgba(34, 197, 94, 0.22);
+      border-color: var(--ok);
+      color: #86efac;
+    }
+
+    /* Нижня панель атрибуції та ліцензії */
+    .footer-bar {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: 8px;
+      z-index: 1000;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(10px);
+      border-radius: 10px;
+      padding: 5px 12px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .footer-bar a {
+      color: var(--accent-2);
+      text-decoration: none;
+    }
+
+    .footer-bar a:hover {
+      text-decoration: underline;
+    }
+
+    /* Кнопка виходу з чистого кадру */
+    .exit-clean-btn {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 1600;
+      display: none;
+      opacity: 0.35;
+      transition: opacity 0.2s ease;
+    }
+
+    .exit-clean-btn:hover {
+      opacity: 1;
+    }
+
+    /* Модальні вікна */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.74);
+      z-index: 2000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 600px;
+      max-width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--panel-solid);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 18px;
+      font-size: 13px;
+      line-height: 1.5;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-box a {
+      color: var(--accent-2);
+    }
+
+    .embed-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 12px 0;
+    }
+
+    .field-label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .field-input {
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--panel-border);
+      background: rgba(30, 41, 59, 0.8);
+      color: var(--text);
+      font-size: 13px;
+    }
+
+    .check-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 12px 0;
+      font-size: 12px;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+    }
+
+    .code-area {
+      width: 100%;
+      min-height: 112px;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--panel-border);
+      background: #060b14;
+      color: #7dd3fc;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      resize: vertical;
+    }
+
+    .status-toast {
+      position: fixed;
+      top: 100px;
+      right: 12px;
+      z-index: 2500;
+      background: var(--panel-solid);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+      display: none;
+    }
+
+    @media (max-width: 768px) {
+      .brand-box { display: none; }
+      .district-bar { top: 58px; }
+      .leaflet-control-zoom { margin-top: 100px !important; }
+      .sidebar {
+        top: auto;
+        bottom: 44px;
+        height: 55vh;
+        width: calc(100vw - 24px);
+      }
+      .detail-card {
+        top: auto;
+        bottom: 44px;
+        left: 12px;
+        right: 12px;
+        width: auto;
+        max-height: 60vh;
+      }
+      .embed-grid, .check-list {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <div id="topbar" class="topbar">
+    <div class="brand-box">
+      <div>
+        <div class="brand-title">GTA 6 — Leonida (Леоніда)</div>
+        <div class="brand-sub" id="stats-sub">Завантаження даних…</div>
+      </div>
+    </div>
+
+    <div class="search-wrap">
+      <input
+        id="search-input"
+        class="search-input"
+        type="search"
+        placeholder="Пошук (/): назва, район, реальне місце у Флориді…"
+        autocomplete="off"
+      />
+      <button id="search-clear" class="search-clear" title="Очистити">×</button>
+      <div id="search-results" class="search-results"></div>
+    </div>
+
+    <button id="btn-toggle-panel" class="btn active">Фільтри</button>
+    <button id="btn-style" class="btn">Ніч</button>
+    <button id="btn-districts" class="btn">Межі районів</button>
+    <button id="btn-labels" class="btn active">Назви районів</button>
+    <button id="btn-hide-found" class="btn">Приховати знайдене</button>
+    <button id="btn-embed" class="btn">&lt;/&gt; Вбудувати</button>
+    <button id="btn-clean-ui" class="btn" title="Приховати інтерфейс для зйомки">Чистий кадр</button>
+    <a id="btn-open-full" class="btn" style="display:none;" target="_blank" rel="noopener">Повна карта ↗</a>
+  </div>
+
+  <!-- Швидкий фільтр за ключовими районами -->
+  <nav id="district-bar" class="district-bar" aria-label="Швидкий фільтр за районами"></nav>
+
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-head">
+      <div id="district-active-banner" class="district-active-banner">
+        <span id="district-banner-text"></span>
+        <button id="btn-clear-district" class="btn-sm">Скинути</button>
+      </div>
+      <div class="progress-row">
+        <span id="progress-label">Прогрес «Знайдено»</span>
+        <strong id="found-counter">0 / 0</strong>
+      </div>
+      <div class="progress-bar">
+        <div id="progress-fill" class="progress-fill"></div>
+      </div>
+      <div class="toolbar-mini">
+        <button id="btn-show-default" class="btn-sm">Стандартні</button>
+        <button id="btn-show-all" class="btn-sm">Усі</button>
+        <button id="btn-only-collectibles" class="btn-sm">Лише Collectibles</button>
+        <button id="btn-clear-all" class="btn-sm">Сховати всі</button>
+      </div>
+      <div class="toolbar-mini">
+        <button id="btn-export-progress" class="btn-sm">Експорт прогресу</button>
+        <button id="btn-import-progress" class="btn-sm">Імпорт прогресу</button>
+        <input id="import-file" type="file" accept=".json" style="display:none" />
+      </div>
+    </div>
+    <div id="categories-container" class="sidebar-body"></div>
+  </aside>
+
+  <section id="detail-card" class="detail-card">
+    <div class="detail-top">
+      <div>
+        <h2 id="detail-title" class="detail-title"></h2>
+        <div id="detail-sub" class="detail-sub"></div>
+      </div>
+      <button id="detail-close" class="btn-sm">✕</button>
+    </div>
+    <img id="detail-img" class="detail-img" style="display:none" alt="" />
+    <p id="detail-desc" class="detail-desc"></p>
+    <div id="detail-meta" class="detail-meta"></div>
+    <div class="detail-actions">
+      <button id="detail-found-btn" class="btn-found">Позначити як знайдене</button>
+      <button id="detail-next-btn" class="btn-sm" style="display:none;">Наступна поруч →</button>
+      <button id="detail-link-btn" class="btn-sm">Посилання</button>
+    </div>
+  </section>
+
+  <button id="btn-exit-clean" class="btn exit-clean-btn">Повернути інтерфейс</button>
+  <div id="status-toast" class="status-toast"></div>
+
+  <footer id="footer-bar" class="footer-bar">
+    <span>
+      Дані та тайли:
+      <a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noopener">
+        Open GTA 6 Map (fbritoferreira)
+      </a>
+      ·
+      <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">
+        CC BY 4.0
+      </a>
+      (змінено: українська локалізація та адаптація інтерфейсу)
+    </span>
+    <button id="btn-about" class="btn-sm">Джерела та ліцензія</button>
+  </footer>
+
+  <!-- Модалка генератора iframe -->
+  <div id="embed-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong style="font-size:15px;">Вбудувати карту на сайт (&lt;iframe&gt;)</strong>
+        <button id="embed-close" class="btn-sm">✕</button>
+      </div>
+      <p style="margin:0 0 10px;color:var(--muted);font-size:12px;">
+        Код нижче автоматично підтягує поточний вигляд карти, стиль, фільтри та вибраний район.
+        Атрибуцію CC BY 4.0 у нижньому кутку карти необхідно залишати видимою.
+      </p>
+
+      <div class="embed-grid">
+        <label class="field-label">
+          Ширина (width)
+          <input id="embed-width" class="field-input" type="text" value="100%" />
+        </label>
+        <label class="field-label">
+          Висота у px (height)
+          <input id="embed-height" class="field-input" type="number" min="300" max="1400" value="600" />
+        </label>
+      </div>
+
+      <div class="check-list">
+        <label class="check-item">
+          <input id="opt-embed-compact" type="checkbox" checked />
+          Компактний режим (embed=1)
+        </label>
+        <label class="check-item">
+          <input id="opt-embed-view" type="checkbox" checked />
+          Зберегти поточний зум і центр
+        </label>
+        <label class="check-item">
+          <input id="opt-embed-kinds" type="checkbox" checked />
+          Передати активні категорії
+        </label>
+        <label class="check-item">
+          <input id="opt-embed-district" type="checkbox" checked />
+          Передати фільтр району
+        </label>
+        <label class="check-item">
+          <input id="opt-embed-style" type="checkbox" checked />
+          Передати тему (день / ніч)
+        </label>
+        <label class="check-item">
+          <input id="opt-embed-labels" type="checkbox" />
+          Приховати підписи районів
+        </label>
+      </div>
+
+      <textarea id="embed-code" class="code-area" readonly></textarea>
+
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;justify-content:flex-end;">
+        <button id="btn-copy-embed-url" class="btn-sm">Скопіювати пряме посилання</button>
+        <button id="btn-copy-embed-code" class="btn-sm primary">Скопіювати HTML-код &lt;iframe&gt;</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модалка джерел та ліцензій -->
+  <div id="about-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <strong style="font-size:15px;">Джерела, атрибуція та правова примітка</strong>
+        <button id="about-close" class="btn-sm">✕</button>
+      </div>
+      <p>
+        <strong>Атрибуція даних:</strong> Map data from Open GTA 6 Map (fbritoferreira),
+        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.
+        Репозиторій джерела:
+        <a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noopener">github.com/fbritoferreira/gta6</a>.
+        Внесені зміни: українська локалізація інтерфейсу, груп і категорій (зі збереженням оригінальних назв),
+        додано панель швидкої фільтрації за районами та генератор вбудовування.
+      </p>
+      <p>
+        <strong>Іконки:</strong> частина запасних іконок і гліфів у пінах оригінального репозиторію походить із Lucide
+        (<a href="https://lucide.dev" target="_blank" rel="noopener">lucide.dev</a>, ліцензія ISC).
+      </p>
+      <p style="color:#94a3b8;margin-bottom:0;">
+        <strong>Дисклеймер:</strong> це фанатська ініціатива, не пов'язана з Rockstar Games або Take-Two Interactive.
+        Grand Theft Auto, усі назви, арт карти та скриншоти з гри належать їхнім правовласникам.
+      </p>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    const BASE_URL = "https://fbritoferreira.github.io/gta6";
+    const STORAGE_KEY = "gta6_ua_found_v1";
+
+    // Формат «Оригінал (українською)» — можна легко редагувати під свій стиль
+    const GROUP_LABELS = {
+      Collectibles: "Collectibles (колекційки)",
+      Activities: "Activities (активності)",
+      Crime: "Crime (кримінал)",
+      Places: "Places (місця)",
+      Other: "Other (інше)"
+    };
+
+    const KIND_LABELS = {
+      flamingo: "Cocaine flamingos (кокаїнові фламінго)",
+      card: "Collectible cards (колекційні картки)",
+      waink: "WAiNK scans (сканування WAiNK)",
+      magazine: "Magazines, books and comics (журнали, книги та комікси)",
+      meditation: "Meditation spots (місця медитації)",
+      underwater: "Underwater discoveries (підводні знахідки)",
+      kenton: "Kenton sets (набори Кентона)",
+      playlist: "Unique playlists (унікальні плейлисти)",
+      hoop: "Basketball hoops (баскетбольні кільця)",
+      bret: "Bret's target decks (мішені Брета)",
+      stunt: "Stunts and stunt jumps (трюки та стрибки)",
+      race: "Races (перегони)",
+      drone: "Drone time trials (заїзди дронів на час)",
+      range: "Shooting ranges (тир та стрільбища)",
+      arcade: "Video games, pool and mini golf (аркади, більярд і мінігольф)",
+      gang: "Gang operations (операції банд)",
+      bank: "Banks and vaults (банки та сховища)",
+      smash: "Smash 'n' Grabs (швидкі пограбування)",
+      store: "Stores to stick up (магазини для пограбування)",
+      fence: "Fences and Pay n Spray (збувальники та Pay n Spray)",
+      other: "Other (інше)",
+      package: "Hidden packages (сховані пакунки)",
+      meteorite: "Meteorites (метеорити)",
+      treasure: "Treasures (скарби)",
+      bottle: "Messages in a bottle (послання в пляшці)",
+      bookswap: "Book swaps (обмін книгами)",
+      mural: "1010 murals (мурали 1010)",
+      streetart: "Ahol Street Art (стріт-арт Ahol)",
+      vehicle: "Standout vehicles (примітний транспорт)",
+      bridge: "Under the bridge (прольоти під мостами)",
+      knife: "Knife flights (польоти на межі)",
+      basejump: "BASE jumps and parachuting (BASE-стрибки та парашут)",
+      fishing: "Fishing spots (місця для риболовлі)",
+      hunting: "Hunting (полювання)",
+      event: "Random events (випадкові події)",
+      safe: "Safes (сейфи)",
+      towatm: "Towable ATMs (банкомати для евакуації)",
+      payday: "Payday loans (швидкі позики)",
+      weapon: "Weapon pickups (зброя на локаціях)",
+      safehouse: "Safehouses (сховки та гаражі)",
+      shop: "Shops and services (магазини та сервіси)",
+      food: "Food, bars and clubs (їжа, бари та клуби)",
+      hotel: "Hotels (готелі)",
+      transport: "Transport (транспорт)",
+      civic: "Police, hospitals and government (поліція, лікарні та установи)",
+      leisure: "Leisure and sport (дозвілля та спорт)",
+      nature: "Natural features (природні об'єкти)",
+      building: "Buildings and landmarks (будівлі та орієнтири)"
+    };
+
+    // Підписи районів: Оригінал (українською) для підказок
+    const DISTRICT_UA = {
+      "Vice City": "Vice City (Вайс-Сіті)",
+      "Vice Beach": "Vice Beach (Вайс-Біч)",
+      "Gloriana Key": "Gloriana Key (Глоріана-Кі)",
+      "Hamlet": "Hamlet (Гамлет)",
+      "Capri": "Capri (Капрі)",
+      "Key Lento": "Key Lento (Кі-Ленто)",
+      "Watson Bay": "Watson Bay (Вотсон-Бей)",
+      "Port Gellhorn": "Port Gellhorn (Порт-Геллгорн)",
+      "Ambrosia": "Ambrosia (Амброзія)",
+      "Waning Sands": "Waning Sands (Вейнінг-Сендс)"
+    };
+
+    const PIN_ALIASES = {
+      comics: "magazine",
+      "cafe-takeout": "street-food",
+      "food-and-drink": "bar",
+      "phone-store": "electronics",
+      parachuting: "base-jump",
+      "gang-compound": "gang-operation",
+      "vehicle-mod-shop": "pay-n-spray"
+    };
+
+    const KIND_PINS = {
+      card: "collectible-card",
+      magazine: "magazine",
+      bookswap: "book-swap",
+      waink: "waink-curiosity",
+      food: "bar",
+      transport: "bus-stop",
+      safehouse: "safehouse",
+      fence: "fence"
+    };
+
+    function formatGroupName(group) {
+      return GROUP_LABELS[group] || group;
+    }
+
+    function formatKindName(kind) {
+      return KIND_LABELS[kind.key] || kind.name;
+    }
+
+    function formatDistrictName(name) {
+      return DISTRICT_UA[name] || name;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("status-toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => {
+        el.style.display = "none";
+      }, 2400);
+    }
+
+    function typeOf(id) {
+      return id.replace(/-\d+$/, "");
+    }
+
+    function usualKinds(items) {
+      const tally = new Map();
+      for (const it of items) {
+        const t = typeOf(it.id);
+        const m = tally.get(t) || new Map();
+        m.set(it.kind, (m.get(it.kind) || 0) + 1);
+        tally.set(t, m);
+      }
+      return new Map(
+        [...tally].map(([type, m]) => [
+          type,
+          [...m].sort((a, b) => b[1] - a[1])[0][0]
+        ])
+      );
+    }
+
+    function pinFor(it, pinNames, usual) {
+      const type = typeOf(it.id);
+      const want = PIN_ALIASES[type] || (type.startsWith("card-") ? "collectible-card" : type);
+      const typeFits = !usual || usual.get(type) === undefined || usual.get(type) === it.kind;
+      if (typeFits && pinNames.has(want)) return want;
+      const fallback = KIND_PINS[it.kind];
+      return fallback && pinNames.has(fallback) ? fallback : null;
+    }
+
+    function norm(s) {
+      return (s || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-zа-яіїєґ0-9]+/gi, " ")
+        .trim();
+    }
+
+    function words(...parts) {
+      return new Set(
+        norm(parts.filter(Boolean).join(" "))
+          .split(" ")
+          .filter((w) => w.length > 2 && w !== "the" && w !== "and")
+          .map((w) => w.replace(/s$/, ""))
+      );
+    }
+
+    function mergePlaces(locations, places) {
+      const SAME_SPOT = 1;
+      const EXACT = 0.05;
+      const NEAR = 0.5;
+
+      const byName = new Map();
+      const byKind = new Map();
+      for (const l of locations) {
+        const n = norm(l.name);
+        if (!byName.has(n)) byName.set(n, []);
+        byName.get(n).push(l);
+        if (!byKind.has(l.kind)) byKind.set(l.kind, []);
+        byKind.get(l.kind).push(l);
+      }
+
+      const out = new Map(locations.map((l) => [l.id, { ...l }]));
+      const merged = new Map();
+      const kept = [];
+
+      for (const p of places) {
+        const dist = (l) => Math.hypot(l.x - p.x, l.y - p.y);
+        const said = p.same_as ? locations.find((l) => l.id === p.same_as) : undefined;
+        const placeWords = words(p.name, p.service);
+
+        const twin =
+          said ||
+          (byName.get(norm(p.name)) || [])
+            .filter((l) => dist(l) < SAME_SPOT)
+            .sort((a, b) => dist(a) - dist(b))[0] ||
+          (byKind.get(p.kind) || []).find((l) => dist(l) < EXACT) ||
+          (byKind.get(p.kind) || [])
+            .filter((l) => dist(l) < NEAR && [...words(l.name, l.type)].some((w) => placeWords.has(w)))
+            .sort((a, b) => dist(a) - dist(b))[0];
+
+        if (!twin) {
+          kept.push(p);
+          continue;
+        }
+
+        const l = out.get(twin.id);
+        l.area = p.area || l.area;
+        l.real_life = l.real_life || p.real_life;
+        l.service = l.service || p.service;
+        l.real_life_lat = l.real_life_lat ?? p.real_life_lat;
+        l.real_life_lng = l.real_life_lng ?? p.real_life_lng;
+        l.real_life_street_view_pano = l.real_life_street_view_pano || p.real_life_street_view_pano;
+        merged.set(p.id, twin.id);
+      }
+
+      return { items: [...kept, ...out.values()], merged };
+    }
+
+    // Ray-casting для визначення району за контурами districts.json
+    function pointInRing(x, y, ring) {
+      let inside = false;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const xi = ring[i][0], yi = ring[i][1];
+        const xj = ring[j][0], yj = ring[j][1];
+        const intersect =
+          yi > y !== yj > y &&
+          x < ((xj - xi) * (y - yi)) / (yj - yi + 1e-12) + xi;
+        if (intersect) inside = !inside;
+      }
+      return inside;
+    }
+
+    function districtAt(x, y, districts) {
+      for (const d of districts) {
+        if (!Array.isArray(d.rings)) continue;
+        for (const ring of d.rings) {
+          if (pointInRing(x, y, ring)) return d.name;
+        }
+      }
+      return undefined;
+    }
+
+    // Ініціалізація Leaflet у плоскій системі CRS.Simple (latitude = -y, longitude = x)
+    const map = L.map("map", {
+      crs: L.CRS.Simple,
+      minZoom: 0,
+      maxZoom: 7,
+      zoomSnap: 0.5,
+      zoomControl: false,
+      attributionControl: false,
+      preferCanvas: true
+    });
+
+    L.control.zoom({ position: "topright" }).addTo(map);
+
+    const ISLAND_BOUNDS = L.latLngBounds([-770, 210], [-220, 610]);
+    const MAX_BOUNDS = L.latLngBounds([-1080, -60], [60, 1080]);
+    map.setMaxBounds(MAX_BOUNDS);
+    map.fitBounds(ISLAND_BOUNDS);
+
+    let currentStyle = "night";
+    let tileLayer = null;
+
+    function setMapStyle(style) {
+      currentStyle = style === "day" ? "day" : "night";
+      if (tileLayer) map.removeLayer(tileLayer);
+      tileLayer = L.tileLayer(`${BASE_URL}/tiles/${currentStyle}/{z}/{z},{y},{x}.webp`, {
+        tileSize: 256,
+        minNativeZoom: 0,
+        maxNativeZoom: 5,
+        minZoom: 0,
+        maxZoom: 7,
+        noWrap: true,
+        bounds: [[-1024, 0], [0, 1024]]
+      }).addTo(map);
+
+      document.getElementById("btn-style").textContent =
+        currentStyle === "night" ? "Ніч" : "День";
+      document.querySelector(".leaflet-container").style.background =
+        currentStyle === "night" ? "#0a1729" : "#227a96";
+    }
+
+    const markerLayer = L.layerGroup().addTo(map);
+    const districtOutlineLayer = L.layerGroup();
+    const districtLabelLayer = L.layerGroup().addTo(map);
+
+    const state = {
+      catBy: {},
+      groups: [],
+      shownKinds: [],
+      defaultKinds: [],
+      items: [],
+      districts: [],
+      districtPolys: new Map(),
+      districtLabelMarkers: new Map(),
+      activeKinds: new Set(),
+      activeDistrict: null,
+      foundIds: new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]")),
+      hideFound: false,
+      showDistrictOutlines: false,
+      showLabels: true,
+      selectedItem: null,
+      isEmbed: false
+    };
+
+    const markerById = new Map();
+
+    function saveFound() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...state.foundIds]));
+      updateProgressUI();
+      renderDistrictBar();
+    }
+
+    function getDistrictItems(districtName) {
+      if (!districtName) return state.items;
+      return state.items.filter(
+        (it) => it.district === districtName || it.area === districtName
+      );
+    }
+
+    function getTrackableItems(list) {
+      return list.filter((it) => state.catBy[it.kind]?.pinnable);
+    }
+
+    function updateProgressUI() {
+      const scoped = getDistrictItems(state.activeDistrict);
+      const trackable = getTrackableItems(scoped);
+      const total = trackable.length;
+      const found = trackable.filter((i) => state.foundIds.has(i.id)).length;
+      const pct = total ? Math.round((found / total) * 100) : 0;
+
+      document.getElementById("progress-label").textContent = state.activeDistrict
+        ? `Знайдено в ${state.activeDistrict}`
+        : "Загальний прогрес «Знайдено»";
+      document.getElementById("found-counter").textContent = `${found} / ${total} (${pct}%)`;
+      document.getElementById("progress-fill").style.width = `${pct}%`;
+
+      const banner = document.getElementById("district-active-banner");
+      if (state.activeDistrict) {
+        document.getElementById("district-banner-text").textContent =
+          `Лише ${formatDistrictName(state.activeDistrict)} · ${found} з ${total} знайдено`;
+        banner.classList.add("open");
+      } else {
+        banner.classList.remove("open");
+      }
+    }
+
+    function createIconFor(item) {
+      const cat = state.catBy[item.kind] || { colour: "#ff5fa2", icon: "📍" };
+      const foundClass = state.foundIds.has(item.id) ? " is-found" : "";
+      const selClass = state.selectedItem?.id === item.id ? " is-selected" : "";
+
+      if (item.pin) {
+        return L.divIcon({
+          html: `<div class="gta-pin${foundClass}${selClass}">
+                   <img src="${BASE_URL}/icons/pins/${item.pin}.webp" alt="" loading="lazy"
+                        onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+                   <div class="gta-pin-circle" style="display:none;background:${cat.colour};">${cat.icon}</div>
+                 </div>`,
+          className: "",
+          iconSize: [28, 32],
+          iconAnchor: [14, 30]
+        });
+      }
+
+      return L.divIcon({
+        html: `<div class="gta-pin${foundClass}${selClass}">
+                 <div class="gta-pin-circle" style="background:${cat.colour};">${cat.icon}</div>
+               </div>`,
+        className: "",
+        iconSize: [24, 24],
+        iconAnchor: [12, 12]
+      });
+    }
+
+    function itemMatchesFilters(item) {
+      if (!state.activeKinds.has(item.kind)) return false;
+      if (state.activeDistrict && item.district !== state.activeDistrict && item.area !== state.activeDistrict) {
+        return false;
+      }
+      if (state.hideFound && state.foundIds.has(item.id)) return false;
+      return true;
+    }
+
+    // Рендер маркерів лише у видимій зоні + буфер для стабільних 60 FPS навіть із 3000+ точками
+    function renderMarkers() {
+      const viewBounds = map.getBounds().pad(0.35);
+      const filtered = [];
+      let totalMatched = 0;
+
+      for (const item of state.items) {
+        if (!itemMatchesFilters(item)) continue;
+        totalMatched++;
+        const isSel = state.selectedItem?.id === item.id;
+        if (isSel || viewBounds.contains([-item.y, item.x])) {
+          filtered.push(item);
+        }
+      }
+
+      const nextIds = new Set(filtered.map((it) => it.id));
+
+      for (const [id, marker] of markerById.entries()) {
+        if (!nextIds.has(id)) {
+          markerLayer.removeLayer(marker);
+          markerById.delete(id);
+        }
+      }
+
+      for (const item of filtered) {
+        if (!markerById.has(item.id)) {
+          const marker = L.marker([-item.y, item.x], { icon: createIconFor(item) });
+          marker.on("click", () => openDetail(item));
+          marker.addTo(markerLayer);
+          markerById.set(item.id, marker);
+        }
+      }
+
+      const suffix = state.activeDistrict ? ` (${state.activeDistrict})` : "";
+      document.getElementById("stats-sub").textContent =
+        `Показано точок: ${totalMatched} із ${state.items.length}${suffix}`;
+    }
+
+    function refreshAllMarkerIcons() {
+      for (const [id, marker] of markerById.entries()) {
+        const item = state.items.find((x) => x.id === id);
+        if (item) marker.setIcon(createIconFor(item));
+      }
+    }
+
+    function findNextNearby(currentItem) {
+      const candidates = state.items.filter(
+        (it) =>
+          it.id !== currentItem.id &&
+          it.kind === currentItem.kind &&
+          !state.foundIds.has(it.id) &&
+          (!state.activeDistrict || it.district === state.activeDistrict || it.area === state.activeDistrict)
+      );
+      if (!candidates.length) return null;
+      candidates.sort(
+        (a, b) =>
+          Math.hypot(a.x - currentItem.x, a.y - currentItem.y) -
+          Math.hypot(b.x - currentItem.x, b.y - currentItem.y)
+      );
+      return candidates[0];
+    }
+
+    function openDetail(item) {
+      const prevSel = state.selectedItem;
+      state.selectedItem = item;
+      if (prevSel && markerById.has(prevSel.id)) {
+        markerById.get(prevSel.id).setIcon(createIconFor(prevSel));
+      }
+      if (markerById.has(item.id)) {
+        markerById.get(item.id).setIcon(createIconFor(item));
+      } else {
+        renderMarkers();
+      }
+
+      const cat = state.catBy[item.kind];
+      const card = document.getElementById("detail-card");
+      document.getElementById("detail-title").textContent = item.name;
+      document.getElementById("detail-sub").textContent =
+        `${cat ? formatKindName(cat) : item.kind}${item.type ? ` · ${item.type}` : ""}`;
+
+      const img = document.getElementById("detail-img");
+      if (item.screenshot) {
+        const src = `${BASE_URL}/${item.screenshot}`;
+        img.src = src;
+        img.alt = item.name;
+        img.style.display = "block";
+        img.onclick = () => window.open(src, "_blank", "noopener");
+      } else {
+        img.style.display = "none";
+      }
+
+      document.getElementById("detail-desc").textContent =
+        item.description || "Опис для цієї локації наразі відсутній у відкритій базі.";
+
+      const metaRows = [];
+      const distLabel = item.district ? formatDistrictName(item.district) : "";
+      if (item.area || distLabel) {
+        metaRows.push(
+          `<div><strong>Район / зона:</strong> ${item.area || distLabel}${
+            distLabel && item.area && !item.area.includes(item.district) ? ` (${distLabel})` : ""
+          }</div>`
+        );
+      }
+      if (item.service) metaRows.push(`<div><strong>Сервіс:</strong> ${item.service}</div>`);
+      if (item.real_life) {
+        const gmapsUrl =
+          item.real_life_lat != null && item.real_life_lng != null
+            ? `https://www.google.com/maps?q=${item.real_life_lat},${item.real_life_lng}`
+            : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.real_life)}`;
+        let links = `<a href="${gmapsUrl}" target="_blank" rel="noopener">Google Maps</a>`;
+        if (item.real_life_street_view_pano) {
+          const svUrl = `https://www.google.com/maps/@?api=1&map_action=pano&pano=${encodeURIComponent(
+            item.real_life_street_view_pano
+          )}`;
+          links += ` · <a href="${svUrl}" target="_blank" rel="noopener">Street View</a>`;
+        }
+        metaRows.push(`<div><strong>Реальний прототип:</strong> ${item.real_life} · ${links}</div>`);
+      }
+      metaRows.push(`<div><strong>Координати карти:</strong> X: ${item.x}, Y: ${item.y}</div>`);
+      document.getElementById("detail-meta").innerHTML = metaRows.join("");
+
+      const foundBtn = document.getElementById("detail-found-btn");
+      const isFound = state.foundIds.has(item.id);
+      foundBtn.textContent = isFound ? "✓ Позначено як знайдене" : "Позначити як знайдене";
+      foundBtn.classList.toggle("is-found", isFound);
+
+      const nextBtn = document.getElementById("detail-next-btn");
+      const nextItem = cat?.pinnable ? findNextNearby(item) : null;
+      nextBtn.style.display = nextItem ? "inline-flex" : "none";
+
+      card.classList.add("open");
+    }
+
+    function setDistrictFilter(districtName, zoomTo = true) {
+      state.activeDistrict = districtName || null;
+
+      // Підсвічуємо активний контур району
+      for (const [name, poly] of state.districtPolys.entries()) {
+        const isActive = name === state.activeDistrict;
+        poly.setStyle({
+          color: isActive ? "#38bdf8" : "#ff5fa2",
+          weight: isActive ? 2.5 : 1.4,
+          fillColor: isActive ? "#38bdf8" : "#ff5fa2",
+          fillOpacity: isActive ? 0.14 : 0.06
+        });
+      }
+
+      if (state.activeDistrict && !state.showDistrictOutlines) {
+        // Показуємо межу вибраного району на карті
+        districtOutlineLayer.addTo(map);
+        state.showDistrictOutlines = true;
+        document.getElementById("btn-districts").classList.add("active");
+      }
+
+      for (const [name, marker] of state.districtLabelMarkers.entries()) {
+        const el = marker.getElement()?.querySelector(".district-map-label");
+        if (el) el.classList.toggle("is-active", name === state.activeDistrict);
+      }
+
+      if (zoomTo) {
+        if (state.activeDistrict && state.districtPolys.has(state.activeDistrict)) {
+          map.fitBounds(state.districtPolys.get(state.activeDistrict).getBounds(), {
+            padding: [40, 40],
+            maxZoom: 4
+          });
+        } else {
+          map.fitBounds(ISLAND_BOUNDS);
+        }
+      }
+
+      updateProgressUI();
+      renderDistrictBar();
+      renderCategories();
+      renderMarkers();
+    }
+
+    function renderDistrictBar() {
+      const bar = document.getElementById("district-bar");
+      bar.innerHTML = "";
+
+      const allBtn = document.createElement("button");
+      allBtn.className = `district-chip${state.activeDistrict === null ? " active" : ""}`;
+      allBtn.innerHTML = `Усі райони <span class="chip-count">${state.items.length}</span>`;
+      allBtn.addEventListener("click", () => setDistrictFilter(null, true));
+      bar.appendChild(allBtn);
+
+      for (const d of state.districts) {
+        const itemsInDistrict = getDistrictItems(d.name);
+        const trackable = getTrackableItems(itemsInDistrict);
+        const found = trackable.filter((x) => state.foundIds.has(x.id)).length;
+
+        const btn = document.createElement("button");
+        btn.className = `district-chip${state.activeDistrict === d.name ? " active" : ""}`;
+        btn.title = formatDistrictName(d.name);
+        btn.innerHTML = `${d.name} <span class="chip-count">${found}/${trackable.length}</span>`;
+        btn.addEventListener("click", () => {
+          if (state.activeDistrict === d.name) {
+            setDistrictFilter(null, true);
+          } else {
+            setDistrictFilter(d.name, true);
+            showToast(`Фільтр району: ${formatDistrictName(d.name)}`);
+          }
+        });
+        bar.appendChild(btn);
+      }
+    }
+
+    function renderCategories() {
+      const container = document.getElementById("categories-container");
+      container.innerHTML = "";
+
+      const scoped = getDistrictItems(state.activeDistrict);
+      const counts = {};
+      for (const it of scoped) {
+        counts[it.kind] = (counts[it.kind] || 0) + 1;
+      }
+
+      for (const group of state.groups) {
+        const groupKinds = state.shownKinds.filter((k) => k.group === group);
+        if (!groupKinds.length) continue;
+
+        const allOn = groupKinds.every((k) => state.activeKinds.has(k.key));
+
+        const block = document.createElement("div");
+        const head = document.createElement("div");
+        head.className = "group-head";
+        head.innerHTML = `<span class="group-title">${formatGroupName(group)}</span>`;
+
+        const toggleBtn = document.createElement("button");
+        toggleBtn.className = "group-toggle";
+        toggleBtn.textContent = allOn ? "Сховати групу" : "Показати групу";
+        toggleBtn.addEventListener("click", () => {
+          for (const k of groupKinds) {
+            if (allOn) state.activeKinds.delete(k.key);
+            else state.activeKinds.add(k.key);
+          }
+          renderCategories();
+          renderMarkers();
+        });
+        head.appendChild(toggleBtn);
+        block.appendChild(head);
+
+        const list = document.createElement("div");
+        list.className = "cat-list";
+
+        for (const kind of groupKinds) {
+          const row = document.createElement("div");
+          const isActive = state.activeKinds.has(kind.key);
+          row.className = `cat-row${isActive ? "" : " is-off"}`;
+          row.innerHTML = `
+            <span class="cat-left">
+              <span class="cat-dot" style="background:${kind.colour}"></span>
+              <span class="cat-name" title="${formatKindName(kind)}">${kind.icon} ${formatKindName(kind)}</span>
+            </span>
+            <span class="cat-count">${counts[kind.key] || 0}</span>
+          `;
+          row.addEventListener("click", () => {
+            if (state.activeKinds.has(kind.key)) state.activeKinds.delete(kind.key);
+            else state.activeKinds.add(kind.key);
+            renderCategories();
+            renderMarkers();
+          });
+          list.appendChild(row);
+        }
+
+        block.appendChild(list);
+        container.appendChild(block);
+      }
+    }
+
+    function buildDistrictLayers(districts, labels) {
+      districtOutlineLayer.clearLayers();
+      districtLabelLayer.clearLayers();
+      state.districtPolys.clear();
+      state.districtLabelMarkers.clear();
+
+      for (const d of districts) {
+        if (!Array.isArray(d.rings)) continue;
+        const latLngRings = d.rings.map((ring) => ring.map(([x, y]) => [-y, x]));
+        const poly = L.polygon(latLngRings, {
+          color: "#ff5fa2",
+          weight: 1.4,
+          opacity: 0.75,
+          fillColor: "#ff5fa2",
+          fillOpacity: 0.06
+        });
+        poly.bindTooltip(formatDistrictName(d.name), { sticky: true, className: "district-tooltip" });
+        poly.on("click", () => {
+          if (state.activeDistrict === d.name) setDistrictFilter(null, true);
+          else {
+            setDistrictFilter(d.name, true);
+            showToast(`Район: ${formatDistrictName(d.name)}`);
+          }
+        });
+        poly.addTo(districtOutlineLayer);
+        state.districtPolys.set(d.name, poly);
+      }
+
+      const labelSource = Array.isArray(labels) && labels.length ? labels : districts;
+      for (const lb of labelSource) {
+        const icon = L.divIcon({
+          html: `<div class="district-map-label">${lb.name}</div>`,
+          className: "",
+          iconSize: [120, 20],
+          iconAnchor: [60, 10]
+        });
+        const m = L.marker([-lb.y, lb.x], { icon, interactive: true });
+        m.on("click", () => {
+          if (state.activeDistrict === lb.name) setDistrictFilter(null, true);
+          else {
+            setDistrictFilter(lb.name, true);
+            showToast(`Район: ${formatDistrictName(lb.name)}`);
+          }
+        });
+        m.addTo(districtLabelLayer);
+        state.districtLabelMarkers.set(lb.name, m);
+      }
+    }
+
+    function buildShareUrl(options = {}) {
+      const url = new URL(window.location.href.split("?")[0]);
+      if (options.embed) url.searchParams.set("embed", "1");
+      if (options.includeStyle) url.searchParams.set("style", currentStyle);
+
+      if (options.includeKinds) {
+        const activeArr = [...state.activeKinds];
+        const allCount = state.shownKinds.length;
+        if (activeArr.length === allCount) {
+          url.searchParams.set("kinds", "all");
+        } else if (activeArr.length > 0) {
+          url.searchParams.set("kinds", activeArr.join(","));
+        }
+      }
+
+      if (options.includeDistrict && state.activeDistrict) {
+        url.searchParams.set("district", state.activeDistrict);
+      }
+
+      if (options.includeView) {
+        const c = map.getCenter();
+        const z = Number(map.getZoom().toFixed(1));
+        const x = Number(c.lng.toFixed(1));
+        const y = Number((-c.lat).toFixed(1));
+        url.searchParams.set("view", `${z}/${x}/${y}`);
+      }
+
+      if (options.hideLabels) {
+        url.searchParams.set("labels", "0");
+      }
+
+      if (state.hideFound) {
+        url.searchParams.set("hidefound", "1");
+      }
+
+      return url.toString();
+    }
+
+    function updateEmbedPreview() {
+      const width = document.getElementById("embed-width").value.trim() || "100%";
+      const height = document.getElementById("embed-height").value.trim() || "600";
+      const url = buildShareUrl({
+        embed: document.getElementById("opt-embed-compact").checked,
+        includeView: document.getElementById("opt-embed-view").checked,
+        includeKinds: document.getElementById("opt-embed-kinds").checked,
+        includeDistrict: document.getElementById("opt-embed-district").checked,
+        includeStyle: document.getElementById("opt-embed-style").checked,
+        hideLabels: document.getElementById("opt-embed-labels").checked
+      });
+
+      const code = `<iframe
+  src="${url}"
+  width="${width}"
+  height="${height}"
+  style="border:0;border-radius:12px;"
+  loading="lazy"
+  title="GTA 6 — Інтерактивна карта Leonida"
+  allowfullscreen
+></iframe>`;
+
+      document.getElementById("embed-code").value = code;
+      document.getElementById("embed-code").dataset.url = url;
+    }
+
+    function setupSearch() {
+      const input = document.getElementById("search-input");
+      const box = document.getElementById("search-results");
+      const clearBtn = document.getElementById("search-clear");
+
+      function runSearch() {
+        const q = norm(input.value);
+        if (!q) {
+          box.classList.remove("open");
+          box.innerHTML = "";
+          return;
+        }
+        const terms = q.split(" ").filter(Boolean);
+
+        // 1. Райони
+        const distMatches = state.districts.filter((d) =>
+          terms.every((t) => norm(`${d.name} ${formatDistrictName(d.name)}`).includes(t))
+        );
+
+        // 2. Категорії
+        const kindMatches = state.shownKinds.filter((k) =>
+          terms.every((t) => norm(`${k.name} ${formatKindName(k)} ${k.group}`).includes(t))
+        ).slice(0, 6);
+
+        // 3. Локації
+        const locMatches = state.items
+          .filter((it) => {
+            const cat = state.catBy[it.kind];
+            const hay = norm(
+              `${it.name} ${it.type || ""} ${it.area || ""} ${it.district || ""} ${it.real_life || ""} ${it.description || ""} ${cat ? formatKindName(cat) : ""}`
+            );
+            return terms.every((t) => hay.includes(t));
+          })
+          .slice(0, 25);
+
+        const parts = [];
+
+        if (distMatches.length) {
+          parts.push(`<div class="search-group-hdr">Райони</div>`);
+          parts.push(
+            ...distMatches.map(
+              (d) => `<div class="search-item" data-district="${d.name}">
+                <div><strong>${formatDistrictName(d.name)}</strong></div>
+                <div class="search-item-meta">Фільтр району</div>
+              </div>`
+            )
+          );
+        }
+
+        if (kindMatches.length) {
+          parts.push(`<div class="search-group-hdr">Категорії</div>`);
+          parts.push(
+            ...kindMatches.map(
+              (k) => `<div class="search-item" data-kind="${k.key}">
+                <div><strong>${k.icon} ${formatKindName(k)}</strong></div>
+                <div class="search-item-meta">Лише ця категорія</div>
+              </div>`
+            )
+          );
+        }
+
+        if (locMatches.length) {
+          parts.push(`<div class="search-group-hdr">Локації</div>`);
+          parts.push(
+            ...locMatches.map(
+              (m) => `<div class="search-item" data-id="${m.id}">
+                <div>
+                  <div><strong>${m.name}</strong></div>
+                  <div class="search-item-meta">${m.area || m.district || m.type || m.kind}</div>
+                </div>
+                <div class="search-item-meta">${m.real_life ? "Флорида" : ""}</div>
+              </div>`
+            )
+          );
+        }
+
+        box.innerHTML = parts.length
+          ? parts.join("")
+          : `<div class="search-item"><span class="search-item-meta">Нічого не знайдено</span></div>`;
+
+        box.classList.add("open");
+
+        box.querySelectorAll(".search-item[data-district]").forEach((el) => {
+          el.addEventListener("click", () => {
+            setDistrictFilter(el.dataset.district, true);
+            box.classList.remove("open");
+          });
+        });
+
+        box.querySelectorAll(".search-item[data-kind]").forEach((el) => {
+          el.addEventListener("click", () => {
+            state.activeKinds = new Set([el.dataset.kind]);
+            renderCategories();
+            renderMarkers();
+            box.classList.remove("open");
+            showToast(`Показано лише: ${formatKindName(state.catBy[el.dataset.kind])}`);
+          });
+        });
+
+        box.querySelectorAll(".search-item[data-id]").forEach((el) => {
+          el.addEventListener("click", () => {
+            const item = state.items.find((x) => x.id === el.dataset.id);
+            if (!item) return;
+            if (state.activeDistrict && item.district !== state.activeDistrict && item.area !== state.activeDistrict) {
+              setDistrictFilter(null, false);
+            }
+            state.activeKinds.add(item.kind);
+            renderCategories();
+            map.setView([-item.y, item.x], Math.max(map.getZoom(), 4));
+            renderMarkers();
+            openDetail(item);
+            box.classList.remove("open");
+          });
+        });
+      }
+
+      input.addEventListener("input", runSearch);
+      clearBtn.addEventListener("click", () => {
+        input.value = "";
+        box.classList.remove("open");
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "/" && document.activeElement !== input) {
+          e.preventDefault();
+          input.focus();
+        } else if (e.key === "Escape") {
+          box.classList.remove("open");
+        }
+      });
+    }
+
+    function setupControls() {
+      const sidebar = document.getElementById("sidebar");
+      const btnPanel = document.getElementById("btn-toggle-panel");
+      btnPanel.addEventListener("click", () => {
+        sidebar.classList.toggle("collapsed");
+        btnPanel.classList.toggle("active", !sidebar.classList.contains("collapsed"));
+      });
+
+      document.getElementById("btn-style").addEventListener("click", () => {
+        setMapStyle(currentStyle === "night" ? "day" : "night");
+      });
+
+      const btnDistricts = document.getElementById("btn-districts");
+      btnDistricts.addEventListener("click", () => {
+        state.showDistrictOutlines = !state.showDistrictOutlines;
+        btnDistricts.classList.toggle("active", state.showDistrictOutlines);
+        if (state.showDistrictOutlines) districtOutlineLayer.addTo(map);
+        else map.removeLayer(districtOutlineLayer);
+      });
+
+      const btnLabels = document.getElementById("btn-labels");
+      btnLabels.addEventListener("click", () => {
+        state.showLabels = !state.showLabels;
+        btnLabels.classList.toggle("active", state.showLabels);
+        if (state.showLabels) districtLabelLayer.addTo(map);
+        else map.removeLayer(districtLabelLayer);
+      });
+
+      const btnHideFound = document.getElementById("btn-hide-found");
+      btnHideFound.addEventListener("click", () => {
+        state.hideFound = !state.hideFound;
+        btnHideFound.classList.toggle("active", state.hideFound);
+        renderMarkers();
+      });
+
+      function setCleanMode(enable) {
+        document.getElementById("topbar").style.display = enable ? "none" : "flex";
+        document.getElementById("district-bar").style.display =
+          enable || state.isEmbed ? "none" : "flex";
+        document.getElementById("footer-bar").style.display = enable ? "none" : "flex";
+        document.getElementById("btn-exit-clean").style.display = enable ? "inline-flex" : "none";
+        if (enable) {
+          sidebar.classList.add("collapsed");
+          document.getElementById("detail-card").classList.remove("open");
+        }
+      }
+
+      document.getElementById("btn-clean-ui").addEventListener("click", () => setCleanMode(true));
+      document.getElementById("btn-exit-clean").addEventListener("click", () => setCleanMode(false));
+
+      document.getElementById("btn-clear-district").addEventListener("click", () => {
+        setDistrictFilter(null, true);
+      });
+
+      document.getElementById("btn-show-default").addEventListener("click", () => {
+        state.activeKinds = new Set(state.defaultKinds);
+        renderCategories();
+        renderMarkers();
+      });
+
+      document.getElementById("btn-show-all").addEventListener("click", () => {
+        state.activeKinds = new Set(state.shownKinds.map((k) => k.key));
+        renderCategories();
+        renderMarkers();
+      });
+
+      document.getElementById("btn-only-collectibles").addEventListener("click", () => {
+        state.activeKinds = new Set(
+          state.shownKinds.filter((k) => k.group === "Collectibles").map((k) => k.key)
+        );
+        renderCategories();
+        renderMarkers();
+      });
+
+      document.getElementById("btn-clear-all").addEventListener("click", () => {
+        state.activeKinds = new Set();
+        renderCategories();
+        renderMarkers();
+      });
+
+      document.getElementById("btn-export-progress").addEventListener("click", () => {
+        const blob = new Blob(
+          [JSON.stringify({ exportedAt: new Date().toISOString(), foundIds: [...state.foundIds] }, null, 2)],
+          { type: "application/json" }
+        );
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "gta6-leonida-progress-ua.json";
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("Прогрес збережено у JSON");
+      });
+
+      const fileInput = document.getElementById("import-file");
+      document.getElementById("btn-import-progress").addEventListener("click", () => fileInput.click());
+      fileInput.addEventListener("change", async () => {
+        const file = fileInput.files?.[0];
+        if (!file) return;
+        try {
+          const data = JSON.parse(await file.text());
+          if (Array.isArray(data.foundIds)) {
+            state.foundIds = new Set(data.foundIds);
+            saveFound();
+            refreshAllMarkerIcons();
+            renderMarkers();
+            showToast("Прогрес успішно імпортовано");
+          }
+        } catch {
+          showToast("Некоректний файл прогресу");
+        }
+      });
+
+      document.getElementById("detail-close").addEventListener("click", () => {
+        const prev = state.selectedItem;
+        state.selectedItem = null;
+        if (prev && markerById.has(prev.id)) {
+          markerById.get(prev.id).setIcon(createIconFor(prev));
+        }
+        document.getElementById("detail-card").classList.remove("open");
+      });
+
+      document.getElementById("detail-found-btn").addEventListener("click", () => {
+        const item = state.selectedItem;
+        if (!item) return;
+        if (state.foundIds.has(item.id)) state.foundIds.delete(item.id);
+        else state.foundIds.add(item.id);
+        saveFound();
+        openDetail(item);
+        const m = markerById.get(item.id);
+        if (m) m.setIcon(createIconFor(item));
+        if (state.hideFound) renderMarkers();
+      });
+
+      document.getElementById("detail-next-btn").addEventListener("click", () => {
+        const item = state.selectedItem;
+        if (!item) return;
+        const next = findNextNearby(item);
+        if (!next) {
+          showToast("Усі точки цієї категорії вже знайдено!");
+          return;
+        }
+        map.setView([-next.y, next.x], Math.max(map.getZoom(), 4));
+        renderMarkers();
+        openDetail(next);
+      });
+
+      document.getElementById("detail-link-btn").addEventListener("click", () => {
+        const item = state.selectedItem;
+        if (!item) return;
+        const url = new URL(window.location.href.split("?")[0]);
+        url.searchParams.set("id", item.id);
+        navigator.clipboard?.writeText(url.toString());
+        showToast("Посилання на точку скопійовано");
+      });
+
+      // Модалка вбудовування (iframe)
+      const embedModal = document.getElementById("embed-modal");
+      document.getElementById("btn-embed").addEventListener("click", () => {
+        updateEmbedPreview();
+        embedModal.classList.add("open");
+      });
+      document.getElementById("embed-close").addEventListener("click", () => {
+        embedModal.classList.remove("open");
+      });
+      embedModal.addEventListener("click", (e) => {
+        if (e.target === embedModal) embedModal.classList.remove("open");
+      });
+
+      [
+        "embed-width",
+        "embed-height",
+        "opt-embed-compact",
+        "opt-embed-view",
+        "opt-embed-kinds",
+        "opt-embed-district",
+        "opt-embed-style",
+        "opt-embed-labels"
+      ].forEach((id) => {
+        document.getElementById(id).addEventListener("input", updateEmbedPreview);
+        document.getElementById(id).addEventListener("change", updateEmbedPreview);
+      });
+
+      document.getElementById("btn-copy-embed-code").addEventListener("click", () => {
+        const code = document.getElementById("embed-code").value;
+        navigator.clipboard?.writeText(code);
+        showToast("HTML-код <iframe> скопійовано");
+      });
+
+      document.getElementById("btn-copy-embed-url").addEventListener("click", () => {
+        const url = document.getElementById("embed-code").dataset.url;
+        navigator.clipboard?.writeText(url);
+        showToast("Пряме посилання скопійовано");
+      });
+
+      // Модалка джерел
+      const aboutModal = document.getElementById("about-modal");
+      document.getElementById("btn-about").addEventListener("click", () => aboutModal.classList.add("open"));
+      document.getElementById("about-close").addEventListener("click", () => aboutModal.classList.remove("open"));
+      aboutModal.addEventListener("click", (e) => {
+        if (e.target === aboutModal) aboutModal.classList.remove("open");
+      });
+
+      map.on("moveend zoomend", renderMarkers);
+    }
+
+    function applyUrlParams(params, merged) {
+      // Компактний режим вбудовування
+      if (params.get("embed") === "1") {
+        state.isEmbed = true;
+        document.body.classList.add("is-embed");
+        document.getElementById("sidebar").classList.add("collapsed");
+        document.getElementById("btn-toggle-panel").classList.remove("active");
+        document.getElementById("btn-embed").style.display = "none";
+        document.getElementById("btn-clean-ui").style.display = "none";
+        const fullLink = document.getElementById("btn-open-full");
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.searchParams.delete("embed");
+        fullLink.href = cleanUrl.toString();
+        fullLink.style.display = "inline-flex";
+      }
+
+      // Стиль день/ніч
+      const styleParam = params.get("style");
+      setMapStyle(styleParam === "day" ? "day" : "night");
+
+      // Підписи районів
+      if (params.get("labels") === "0") {
+        state.showLabels = false;
+        map.removeLayer(districtLabelLayer);
+        document.getElementById("btn-labels").classList.remove("active");
+      }
+
+      // Приховати знайдене
+      if (params.get("hidefound") === "1") {
+        state.hideFound = true;
+        document.getElementById("btn-hide-found").classList.add("active");
+      }
+
+      // Категорії (?kinds=...)
+      const kindsParam = params.get("kinds");
+      if (kindsParam) {
+        if (kindsParam === "all") {
+          state.activeKinds = new Set(state.shownKinds.map((k) => k.key));
+        } else {
+          const next = new Set();
+          for (const token of kindsParam.split(",").map((s) => s.trim()).filter(Boolean)) {
+            if (token === "default") {
+              state.defaultKinds.forEach((k) => next.add(k));
+            } else if (token.startsWith("-")) {
+              next.delete(token.slice(1));
+            } else if (state.catBy[token]) {
+              next.add(token);
+            }
+          }
+          if (next.size) state.activeKinds = next;
+        }
+      }
+
+      // Район (?district=...)
+      const districtParam = params.get("district");
+      if (districtParam) {
+        const match = state.districts.find(
+          (d) => norm(d.name) === norm(districtParam)
+        );
+        if (match) {
+          setDistrictFilter(match.name, !params.get("view") && !params.get("id"));
+        }
+      }
+
+      // Вид (?view=z/x/y)
+      const viewParam = params.get("view");
+      if (viewParam) {
+        const [z, x, y] = viewParam.split("/").map(Number);
+        if ([z, x, y].every((n) => Number.isFinite(n))) {
+          map.setView([-y, x], z);
+        }
+      }
+
+      // Конкретна локація (?id=...)
+      const targetId = params.get("id");
+      if (targetId) {
+        const resolvedId = merged.get(targetId) || targetId;
+        const foundItem = state.items.find((x) => x.id === resolvedId);
+        if (foundItem) {
+          state.activeKinds.add(foundItem.kind);
+          map.setView([-foundItem.y, foundItem.x], 4);
+          openDetail(foundItem);
+        }
+      }
+    }
+
+    async function init() {
+      setupControls();
+      setupSearch();
+      setMapStyle("night");
+
+      try {
+        const [cats, locations, places, districts, labels, pinList] = await Promise.all([
+          fetch(`${BASE_URL}/data/categories.json`).then((r) => r.json()),
+          fetch(`${BASE_URL}/data/locations.json`).then((r) => r.json()),
+          fetch(`${BASE_URL}/data/places.json`).then((r) => r.json()),
+          fetch(`${BASE_URL}/data/districts.json`).then((r) => r.json()),
+          fetch(`${BASE_URL}/data/labels.json`).then((r) => r.json()).catch(() => []),
+          fetch(`${BASE_URL}/icons/pins/index.json`).then((r) => r.json()).catch(() => [])
+        ]);
+
+        const catBy = Object.fromEntries(cats.kinds.map((k) => [k.key, k]));
+        const pinNames = new Set(pinList);
+        const { items: all, merged } = mergePlaces(locations, places);
+        const known = all.filter((it) => catBy[it.kind]);
+        const usual = usualKinds(known);
+
+        state.catBy = catBy;
+        state.districts = districts;
+        state.items = known.map((it) => ({
+          ...it,
+          pin: pinFor(it, pinNames, usual),
+          district: districtAt(it.x, it.y, districts)
+        }));
+
+        const counts = {};
+        for (const it of state.items) counts[it.kind] = (counts[it.kind] || 0) + 1;
+
+        state.shownKinds = cats.kinds.filter((k) => counts[k.key]);
+        state.groups = cats.groups.filter((g) => state.shownKinds.some((k) => k.group === g));
+        state.defaultKinds = state.shownKinds
+          .filter((k) => k.group !== "Places")
+          .map((k) => k.key);
+        state.activeKinds = new Set(state.defaultKinds);
+
+        buildDistrictLayers(districts, labels);
+        applyUrlParams(new URLSearchParams(window.location.search), merged);
+
+        updateProgressUI();
+        renderDistrictBar();
+        renderCategories();
+        renderMarkers();
+      } catch (err) {
+        console.error(err);
+        document.getElementById("stats-sub").textContent =
+          "Помилка завантаження даних. Перевір з'єднання з інтернетом.";
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
