@@ -30,7 +30,6 @@
       --accent-2: #38bdf8;
       --ok: #22c55e;
       --card: rgba(30, 41, 59, 0.72);
-      --chip-bg: rgba(30, 41, 59, 0.85);
     }
 
     * { box-sizing: border-box; }
@@ -55,7 +54,7 @@
       border: 1px solid var(--panel-border) !important;
       border-radius: 10px !important;
       overflow: hidden;
-      margin-top: 112px !important;
+      margin-top: 106px !important;
       margin-right: 12px !important;
       box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4) !important;
     }
@@ -370,9 +369,9 @@
     /* Бічна панель фільтрів */
     .sidebar {
       position: fixed;
-      top: 100px;
+      top: 98px;
       left: 12px;
-      bottom: 44px;
+      bottom: 12px;
       width: 350px;
       max-width: calc(100vw - 24px);
       z-index: 990;
@@ -667,33 +666,106 @@
       color: #86efac;
     }
 
-    /* Нижня панель атрибуції та ліцензії */
-    .footer-bar {
+    /* Компактний згортаний віджет ліцензії в правому нижньому кутку */
+    .credit-corner {
       position: fixed;
-      left: 12px;
       right: 12px;
-      bottom: 8px;
-      z-index: 1000;
+      bottom: 10px;
+      z-index: 985;
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      background: var(--panel);
-      border: 1px solid var(--panel-border);
-      backdrop-filter: blur(10px);
-      border-radius: 10px;
-      padding: 5px 12px;
-      font-size: 11px;
-      color: var(--muted);
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      max-width: calc(100vw - 24px);
     }
 
-    .footer-bar a {
+    .credit-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(13, 21, 38, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      backdrop-filter: blur(8px);
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: 10.5px;
+      color: var(--muted);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      transition: background 0.15s ease, opacity 0.15s ease, border-color 0.15s ease;
+    }
+
+    .credit-pill:hover {
+      background: var(--panel);
+      border-color: rgba(255, 95, 162, 0.5);
+    }
+
+    .credit-pill a {
       color: var(--accent-2);
       text-decoration: none;
     }
 
-    .footer-bar a:hover {
+    .credit-pill a:hover {
       text-decoration: underline;
+    }
+
+    .credit-pill-btn {
+      background: transparent;
+      border: 0;
+      color: var(--text);
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0 2px;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .credit-pill-btn:hover {
+      color: var(--accent);
+    }
+
+    .credit-corner.is-minimized .credit-pill-full {
+      display: none;
+    }
+
+    .credit-corner:not(.is-minimized) .credit-pill-mini {
+      display: none;
+    }
+
+    .credit-popover {
+      display: none;
+      width: 340px;
+      max-width: calc(100vw - 24px);
+      background: var(--panel-solid);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: #cbd5e1;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+    }
+
+    .credit-popover.open {
+      display: block;
+    }
+
+    .credit-popover a {
+      color: var(--accent-2);
+      text-decoration: none;
+    }
+
+    .credit-popover a:hover {
+      text-decoration: underline;
+    }
+
+    .credit-popover p {
+      margin: 0 0 8px;
+    }
+
+    .credit-popover p:last-child {
+      margin-bottom: 0;
     }
 
     /* Кнопка виходу з чистого кадру */
@@ -711,7 +783,7 @@
       opacity: 1;
     }
 
-    /* Модальні вікна */
+    /* Модальне вікно вбудовування */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -739,10 +811,6 @@
       font-size: 13px;
       line-height: 1.5;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
-    }
-
-    .modal-box a {
-      color: var(--accent-2);
     }
 
     .embed-grid {
@@ -817,16 +885,16 @@
     @media (max-width: 768px) {
       .brand-box { display: none; }
       .district-bar { top: 58px; }
-      .leaflet-control-zoom { margin-top: 100px !important; }
+      .leaflet-control-zoom { margin-top: 98px !important; }
       .sidebar {
         top: auto;
-        bottom: 44px;
+        bottom: 42px;
         height: 55vh;
         width: calc(100vw - 24px);
       }
       .detail-card {
         top: auto;
-        bottom: 44px;
+        bottom: 42px;
         left: 12px;
         right: 12px;
         width: auto;
@@ -888,9 +956,9 @@
         <div id="progress-fill" class="progress-fill"></div>
       </div>
       <div class="toolbar-mini">
-        <button id="btn-show-default" class="btn-sm">Стандартні</button>
-        <button id="btn-show-all" class="btn-sm">Усі</button>
+        <button id="btn-show-default" class="btn-sm primary">Стандартні</button>
         <button id="btn-only-collectibles" class="btn-sm">Лише Collectibles</button>
+        <button id="btn-show-all" class="btn-sm">Усі</button>
         <button id="btn-clear-all" class="btn-sm">Сховати всі</button>
       </div>
       <div class="toolbar-mini">
@@ -923,20 +991,39 @@
   <button id="btn-exit-clean" class="btn exit-clean-btn">Повернути інтерфейс</button>
   <div id="status-toast" class="status-toast"></div>
 
-  <footer id="footer-bar" class="footer-bar">
-    <span>
-      Дані та тайли:
-      <a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noopener">
-        Open GTA 6 Map (fbritoferreira)
-      </a>
-      ·
-      <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">
-        CC BY 4.0
-      </a>
-      (змінено: українська локалізація та адаптація інтерфейсу)
-    </span>
-    <button id="btn-about" class="btn-sm">Джерела та ліцензія</button>
-  </footer>
+  <!-- Акуратний згортаний віджет ліцензії в правому нижньому кутку -->
+  <div id="credit-corner" class="credit-corner">
+    <div id="credit-popover" class="credit-popover">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong style="color:#f8fafc;font-size:13px;">Джерела та ліцензія</strong>
+        <button id="btn-credit-pop-close" class="btn-sm" style="height:22px;padding:0 7px;">✕</button>
+      </div>
+      <p>
+        <strong>Дані та тайли:</strong> Map data from
+        <a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noopener">Open GTA 6 Map (fbritoferreira)</a>,
+        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.
+        Змінено: українська локалізація інтерфейсу й категорій, фільтри по районах та оптимізація відображення.
+      </p>
+      <p>
+        <strong>Іконки:</strong> запасні іконки й частина гліфів походять із
+        <a href="https://lucide.dev" target="_blank" rel="noopener">Lucide</a> (ліцензія ISC).
+      </p>
+      <p style="color:#94a3b8;font-size:11px;">
+        Фанатська карта, не пов'язана з Rockstar Games або Take-Two Interactive.
+        Усі назви, арт карти та скриншоти належать правовласникам.
+      </p>
+    </div>
+
+    <div class="credit-pill">
+      <span class="credit-pill-full">
+        © <a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noopener">Open GTA 6 Map</a> ·
+        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>
+      </span>
+      <button id="btn-credit-info" class="credit-pill-btn credit-pill-full" title="Показати деталі ліцензії">ⓘ</button>
+      <button id="btn-credit-min" class="credit-pill-btn credit-pill-full" title="Згорнути">▾</button>
+      <button id="btn-credit-expand" class="credit-pill-btn credit-pill-mini" title="Показати джерела та ліцензію CC BY 4.0">© CC BY 4.0 ▴</button>
+    </div>
+  </div>
 
   <!-- Модалка генератора iframe -->
   <div id="embed-modal" class="modal-backdrop">
@@ -947,7 +1034,7 @@
       </div>
       <p style="margin:0 0 10px;color:var(--muted);font-size:12px;">
         Код нижче автоматично підтягує поточний вигляд карти, стиль, фільтри та вибраний район.
-        Атрибуцію CC BY 4.0 у нижньому кутку карти необхідно залишати видимою.
+        Атрибуцію CC BY 4.0 у кутку карти необхідно залишати видимою.
       </p>
 
       <div class="embed-grid">
@@ -997,34 +1084,30 @@
     </div>
   </div>
 
-  <!-- Модалка джерел та ліцензій -->
-  <div id="about-modal" class="modal-backdrop">
-    <div class="modal-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <strong style="font-size:15px;">Джерела, атрибуція та правова примітка</strong>
-        <button id="about-close" class="btn-sm">✕</button>
-      </div>
-      <p>
-        <strong>Атрибуція даних:</strong> Map data from Open GTA 6 Map (fbritoferreira),
-        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>
-      </p>
-      <p>
-        <strong>Іконки:</strong> частина запасних іконок і гліфів у пінах оригінального репозиторію походить із Lucide
-        (<a href="https://lucide.dev" target="_blank" rel="noopener">lucide.dev</a>, ліцензія ISC).
-      </p>
-      <p style="color:#94a3b8;margin-bottom:0;">
-        <strong>Дисклеймер:</strong> це фанатська ініціатива, не пов'язана з Rockstar Games або Take-Two Interactive.
-        Grand Theft Auto, усі назви, арт карти та скриншоти з гри належать їхнім правовласникам.
-      </p>
-    </div>
-  </div>
-
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script>
     const BASE_URL = "https://fbritoferreira.github.io/gta6";
     const STORAGE_KEY = "gta6_ua_found_v1";
+    const CREDIT_MIN_KEY = "gta6_ua_credit_min_v1";
 
-    // Формат «Оригінал (українською)» — можна легко редагувати під свій стиль
+    // Стандартні категорії, які увімкнені по стоку (легкий і чистий вигляд без лагів)
+    // Можеш вільно додавати або прибирати ключі з цього списку
+    const DEFAULT_STARTER_KINDS = [
+      "safehouse", // Сховки та гаражі
+      "bank",      // Банки та сховища
+      "gang",      // Операції банд
+      "event",     // Випадкові події
+      "race",      // Перегони
+      "stunt",     // Трюки та стрибки
+      "weapon",    // Зброя на локаціях
+      "vehicle",   // Примітний транспорт
+      "package"    // Сховані пакунки
+    ];
+
+    // Поріг, після якого на віддаленому зумі карта переходить на швидкий Canvas-рендер (без лагів)
+    const FAST_CANVAS_THRESHOLD = 280;
+
+    // Формат «Оригінал (українською)»
     const GROUP_LABELS = {
       Collectibles: "Collectibles (колекційки)",
       Activities: "Activities (активності)",
@@ -1084,7 +1167,6 @@
       building: "Buildings and landmarks (будівлі та орієнтири)"
     };
 
-    // Підписи районів: Оригінал (українською) для підказок
     const DISTRICT_UA = {
       "Vice City": "Vice City (Вайс-Сіті)",
       "Vice Beach": "Vice Beach (Вайс-Біч)",
@@ -1240,7 +1322,6 @@
       return { items: [...kept, ...out.values()], merged };
     }
 
-    // Ray-casting для визначення району за контурами districts.json
     function pointInRing(x, y, ring) {
       let inside = false;
       for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -1264,7 +1345,7 @@
       return undefined;
     }
 
-    // Ініціалізація Leaflet у плоскій системі CRS.Simple (latitude = -y, longitude = x)
+    // Ініціалізація Leaflet у плоскій системі CRS.Simple
     const map = L.map("map", {
       crs: L.CRS.Simple,
       minZoom: 0,
@@ -1274,6 +1355,8 @@
       attributionControl: false,
       preferCanvas: true
     });
+
+    const canvasRenderer = L.canvas({ padding: 0.5 });
 
     L.control.zoom({ position: "topright" }).addTo(map);
 
@@ -1314,6 +1397,7 @@
       shownKinds: [],
       defaultKinds: [],
       items: [],
+      itemById: new Map(),
       districts: [],
       districtPolys: new Map(),
       districtLabelMarkers: new Map(),
@@ -1324,10 +1408,12 @@
       showDistrictOutlines: false,
       showLabels: true,
       selectedItem: null,
-      isEmbed: false
+      isEmbed: false,
+      renderMode: "pins"
     };
 
     const markerById = new Map();
+    let renderRaf = 0;
 
     function saveFound() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify([...state.foundIds]));
@@ -1397,6 +1483,33 @@
       });
     }
 
+    function circleStyleFor(item) {
+      const cat = state.catBy[item.kind] || { colour: "#ff5fa2" };
+      const isFound = state.foundIds.has(item.id);
+      const isSel = state.selectedItem?.id === item.id;
+      return {
+        renderer: canvasRenderer,
+        radius: isSel ? 8 : 5,
+        color: isSel ? "#ffffff" : "#0a1424",
+        weight: isSel ? 2.5 : 1.2,
+        fillColor: cat.colour,
+        fillOpacity: isFound ? 0.35 : 0.92,
+        opacity: isFound ? 0.4 : 0.95
+      };
+    }
+
+    function updateMarkerVisual(item) {
+      const layer = markerById.get(item.id);
+      if (!layer) return;
+      if (state.renderMode === "dots") {
+        const st = circleStyleFor(item);
+        layer.setStyle(st);
+        layer.setRadius(st.radius);
+      } else {
+        layer.setIcon(createIconFor(item));
+      }
+    }
+
     function itemMatchesFilters(item) {
       if (!state.activeKinds.has(item.kind)) return false;
       if (state.activeDistrict && item.district !== state.activeDistrict && item.area !== state.activeDistrict) {
@@ -1406,9 +1519,17 @@
       return true;
     }
 
-    // Рендер маркерів лише у видимій зоні + буфер для стабільних 60 FPS навіть із 3000+ точками
+    function scheduleRenderMarkers() {
+      if (renderRaf) cancelAnimationFrame(renderRaf);
+      renderRaf = requestAnimationFrame(() => {
+        renderRaf = 0;
+        renderMarkers();
+      });
+    }
+
+    // Гібридний рендер: чіткі .webp піни при нормальній кількості, або швидкий GPU Canvas при великому скупченні
     function renderMarkers() {
-      const viewBounds = map.getBounds().pad(0.35);
+      const viewBounds = map.getBounds().pad(0.25);
       const filtered = [];
       let totalMatched = 0;
 
@@ -1419,6 +1540,15 @@
         if (isSel || viewBounds.contains([-item.y, item.x])) {
           filtered.push(item);
         }
+      }
+
+      const nextMode =
+        filtered.length > FAST_CANVAS_THRESHOLD && map.getZoom() < 4 ? "dots" : "pins";
+
+      if (nextMode !== state.renderMode) {
+        markerLayer.clearLayers();
+        markerById.clear();
+        state.renderMode = nextMode;
       }
 
       const nextIds = new Set(filtered.map((it) => it.id));
@@ -1432,22 +1562,29 @@
 
       for (const item of filtered) {
         if (!markerById.has(item.id)) {
-          const marker = L.marker([-item.y, item.x], { icon: createIconFor(item) });
-          marker.on("click", () => openDetail(item));
-          marker.addTo(markerLayer);
-          markerById.set(item.id, marker);
+          let layer;
+          if (state.renderMode === "dots") {
+            layer = L.circleMarker([-item.y, item.x], circleStyleFor(item));
+            layer.bindTooltip(item.name, { direction: "top", offset: [0, -6] });
+          } else {
+            layer = L.marker([-item.y, item.x], { icon: createIconFor(item) });
+          }
+          layer.on("click", () => openDetail(item));
+          layer.addTo(markerLayer);
+          markerById.set(item.id, layer);
         }
       }
 
       const suffix = state.activeDistrict ? ` (${state.activeDistrict})` : "";
+      const modeHint = state.renderMode === "dots" ? " · наблизь для іконок" : "";
       document.getElementById("stats-sub").textContent =
-        `Показано точок: ${totalMatched} із ${state.items.length}${suffix}`;
+        `Показано: ${totalMatched} із ${state.items.length}${suffix}${modeHint}`;
     }
 
     function refreshAllMarkerIcons() {
-      for (const [id, marker] of markerById.entries()) {
-        const item = state.items.find((x) => x.id === id);
-        if (item) marker.setIcon(createIconFor(item));
+      for (const id of markerById.keys()) {
+        const item = state.itemById.get(id);
+        if (item) updateMarkerVisual(item);
       }
     }
 
@@ -1471,11 +1608,9 @@
     function openDetail(item) {
       const prevSel = state.selectedItem;
       state.selectedItem = item;
-      if (prevSel && markerById.has(prevSel.id)) {
-        markerById.get(prevSel.id).setIcon(createIconFor(prevSel));
-      }
+      if (prevSel) updateMarkerVisual(prevSel);
       if (markerById.has(item.id)) {
-        markerById.get(item.id).setIcon(createIconFor(item));
+        updateMarkerVisual(item);
       } else {
         renderMarkers();
       }
@@ -1542,7 +1677,6 @@
     function setDistrictFilter(districtName, zoomTo = true) {
       state.activeDistrict = districtName || null;
 
-      // Підсвічуємо активний контур району
       for (const [name, poly] of state.districtPolys.entries()) {
         const isActive = name === state.activeDistrict;
         poly.setStyle({
@@ -1554,7 +1688,6 @@
       }
 
       if (state.activeDistrict && !state.showDistrictOutlines) {
-        // Показуємо межу вибраного району на карті
         districtOutlineLayer.addTo(map);
         state.showDistrictOutlines = true;
         document.getElementById("btn-districts").classList.add("active");
@@ -1579,7 +1712,7 @@
       updateProgressUI();
       renderDistrictBar();
       renderCategories();
-      renderMarkers();
+      scheduleRenderMarkers();
     }
 
     function renderDistrictBar() {
@@ -1643,7 +1776,7 @@
             else state.activeKinds.add(k.key);
           }
           renderCategories();
-          renderMarkers();
+          scheduleRenderMarkers();
         });
         head.appendChild(toggleBtn);
         block.appendChild(head);
@@ -1666,7 +1799,7 @@
             if (state.activeKinds.has(kind.key)) state.activeKinds.delete(kind.key);
             else state.activeKinds.add(kind.key);
             renderCategories();
-            renderMarkers();
+            scheduleRenderMarkers();
           });
           list.appendChild(row);
         }
@@ -1803,17 +1936,14 @@
         }
         const terms = q.split(" ").filter(Boolean);
 
-        // 1. Райони
         const distMatches = state.districts.filter((d) =>
           terms.every((t) => norm(`${d.name} ${formatDistrictName(d.name)}`).includes(t))
         );
 
-        // 2. Категорії
         const kindMatches = state.shownKinds.filter((k) =>
           terms.every((t) => norm(`${k.name} ${formatKindName(k)} ${k.group}`).includes(t))
         ).slice(0, 6);
 
-        // 3. Локації
         const locMatches = state.items
           .filter((it) => {
             const cat = state.catBy[it.kind];
@@ -1882,7 +2012,7 @@
           el.addEventListener("click", () => {
             state.activeKinds = new Set([el.dataset.kind]);
             renderCategories();
-            renderMarkers();
+            scheduleRenderMarkers();
             box.classList.remove("open");
             showToast(`Показано лише: ${formatKindName(state.catBy[el.dataset.kind])}`);
           });
@@ -1890,7 +2020,7 @@
 
         box.querySelectorAll(".search-item[data-id]").forEach((el) => {
           el.addEventListener("click", () => {
-            const item = state.items.find((x) => x.id === el.dataset.id);
+            const item = state.itemById.get(el.dataset.id);
             if (!item) return;
             if (state.activeDistrict && item.district !== state.activeDistrict && item.area !== state.activeDistrict) {
               setDistrictFilter(null, false);
@@ -1917,6 +2047,41 @@
           input.focus();
         } else if (e.key === "Escape") {
           box.classList.remove("open");
+          document.getElementById("credit-popover").classList.remove("open");
+        }
+      });
+    }
+
+    function setupCreditWidget() {
+      const corner = document.getElementById("credit-corner");
+      const popover = document.getElementById("credit-popover");
+
+      if (localStorage.getItem(CREDIT_MIN_KEY) === "1") {
+        corner.classList.add("is-minimized");
+      }
+
+      document.getElementById("btn-credit-min").addEventListener("click", () => {
+        popover.classList.remove("open");
+        corner.classList.add("is-minimized");
+        localStorage.setItem(CREDIT_MIN_KEY, "1");
+      });
+
+      document.getElementById("btn-credit-expand").addEventListener("click", () => {
+        corner.classList.remove("is-minimized");
+        localStorage.setItem(CREDIT_MIN_KEY, "0");
+      });
+
+      document.getElementById("btn-credit-info").addEventListener("click", () => {
+        popover.classList.toggle("open");
+      });
+
+      document.getElementById("btn-credit-pop-close").addEventListener("click", () => {
+        popover.classList.remove("open");
+      });
+
+      document.addEventListener("click", (e) => {
+        if (!corner.contains(e.target)) {
+          popover.classList.remove("open");
         }
       });
     }
@@ -1953,14 +2118,14 @@
       btnHideFound.addEventListener("click", () => {
         state.hideFound = !state.hideFound;
         btnHideFound.classList.toggle("active", state.hideFound);
-        renderMarkers();
+        scheduleRenderMarkers();
       });
 
       function setCleanMode(enable) {
         document.getElementById("topbar").style.display = enable ? "none" : "flex";
         document.getElementById("district-bar").style.display =
           enable || state.isEmbed ? "none" : "flex";
-        document.getElementById("footer-bar").style.display = enable ? "none" : "flex";
+        document.getElementById("credit-corner").style.display = enable ? "none" : "flex";
         document.getElementById("btn-exit-clean").style.display = enable ? "inline-flex" : "none";
         if (enable) {
           sidebar.classList.add("collapsed");
@@ -1978,13 +2143,14 @@
       document.getElementById("btn-show-default").addEventListener("click", () => {
         state.activeKinds = new Set(state.defaultKinds);
         renderCategories();
-        renderMarkers();
+        scheduleRenderMarkers();
+        showToast("Увімкнено стандартний набір фільтрів");
       });
 
       document.getElementById("btn-show-all").addEventListener("click", () => {
         state.activeKinds = new Set(state.shownKinds.map((k) => k.key));
         renderCategories();
-        renderMarkers();
+        scheduleRenderMarkers();
       });
 
       document.getElementById("btn-only-collectibles").addEventListener("click", () => {
@@ -1992,13 +2158,13 @@
           state.shownKinds.filter((k) => k.group === "Collectibles").map((k) => k.key)
         );
         renderCategories();
-        renderMarkers();
+        scheduleRenderMarkers();
       });
 
       document.getElementById("btn-clear-all").addEventListener("click", () => {
         state.activeKinds = new Set();
         renderCategories();
-        renderMarkers();
+        scheduleRenderMarkers();
       });
 
       document.getElementById("btn-export-progress").addEventListener("click", () => {
@@ -2026,7 +2192,7 @@
             state.foundIds = new Set(data.foundIds);
             saveFound();
             refreshAllMarkerIcons();
-            renderMarkers();
+            scheduleRenderMarkers();
             showToast("Прогрес успішно імпортовано");
           }
         } catch {
@@ -2037,9 +2203,7 @@
       document.getElementById("detail-close").addEventListener("click", () => {
         const prev = state.selectedItem;
         state.selectedItem = null;
-        if (prev && markerById.has(prev.id)) {
-          markerById.get(prev.id).setIcon(createIconFor(prev));
-        }
+        if (prev) updateMarkerVisual(prev);
         document.getElementById("detail-card").classList.remove("open");
       });
 
@@ -2050,9 +2214,8 @@
         else state.foundIds.add(item.id);
         saveFound();
         openDetail(item);
-        const m = markerById.get(item.id);
-        if (m) m.setIcon(createIconFor(item));
-        if (state.hideFound) renderMarkers();
+        updateMarkerVisual(item);
+        if (state.hideFound) scheduleRenderMarkers();
       });
 
       document.getElementById("detail-next-btn").addEventListener("click", () => {
@@ -2116,19 +2279,10 @@
         showToast("Пряме посилання скопійовано");
       });
 
-      // Модалка джерел
-      const aboutModal = document.getElementById("about-modal");
-      document.getElementById("btn-about").addEventListener("click", () => aboutModal.classList.add("open"));
-      document.getElementById("about-close").addEventListener("click", () => aboutModal.classList.remove("open"));
-      aboutModal.addEventListener("click", (e) => {
-        if (e.target === aboutModal) aboutModal.classList.remove("open");
-      });
-
-      map.on("moveend zoomend", renderMarkers);
+      map.on("moveend zoomend", scheduleRenderMarkers);
     }
 
     function applyUrlParams(params, merged) {
-      // Компактний режим вбудовування
       if (params.get("embed") === "1") {
         state.isEmbed = true;
         document.body.classList.add("is-embed");
@@ -2143,24 +2297,20 @@
         fullLink.style.display = "inline-flex";
       }
 
-      // Стиль день/ніч
       const styleParam = params.get("style");
       setMapStyle(styleParam === "day" ? "day" : "night");
 
-      // Підписи районів
       if (params.get("labels") === "0") {
         state.showLabels = false;
         map.removeLayer(districtLabelLayer);
         document.getElementById("btn-labels").classList.remove("active");
       }
 
-      // Приховати знайдене
       if (params.get("hidefound") === "1") {
         state.hideFound = true;
         document.getElementById("btn-hide-found").classList.add("active");
       }
 
-      // Категорії (?kinds=...)
       const kindsParam = params.get("kinds");
       if (kindsParam) {
         if (kindsParam === "all") {
@@ -2180,7 +2330,6 @@
         }
       }
 
-      // Район (?district=...)
       const districtParam = params.get("district");
       if (districtParam) {
         const match = state.districts.find(
@@ -2191,7 +2340,6 @@
         }
       }
 
-      // Вид (?view=z/x/y)
       const viewParam = params.get("view");
       if (viewParam) {
         const [z, x, y] = viewParam.split("/").map(Number);
@@ -2200,11 +2348,10 @@
         }
       }
 
-      // Конкретна локація (?id=...)
       const targetId = params.get("id");
       if (targetId) {
         const resolvedId = merged.get(targetId) || targetId;
-        const foundItem = state.items.find((x) => x.id === resolvedId);
+        const foundItem = state.itemById.get(resolvedId);
         if (foundItem) {
           state.activeKinds.add(foundItem.kind);
           map.setView([-foundItem.y, foundItem.x], 4);
@@ -2216,6 +2363,7 @@
     async function init() {
       setupControls();
       setupSearch();
+      setupCreditWidget();
       setMapStyle("night");
 
       try {
@@ -2241,15 +2389,19 @@
           pin: pinFor(it, pinNames, usual),
           district: districtAt(it.x, it.y, districts)
         }));
+        state.itemById = new Map(state.items.map((it) => [it.id, it]));
 
         const counts = {};
         for (const it of state.items) counts[it.kind] = (counts[it.kind] || 0) + 1;
 
         state.shownKinds = cats.kinds.filter((k) => counts[k.key]);
         state.groups = cats.groups.filter((g) => state.shownKinds.some((k) => k.group === g));
-        state.defaultKinds = state.shownKinds
-          .filter((k) => k.group !== "Places")
-          .map((k) => k.key);
+
+        // По стоку активні лише ключові стандартні категорії
+        const availableDefault = DEFAULT_STARTER_KINDS.filter((k) => counts[k]);
+        state.defaultKinds = availableDefault.length
+          ? availableDefault
+          : state.shownKinds.filter((k) => k.group === "Collectibles").slice(0, 5).map((k) => k.key);
         state.activeKinds = new Set(state.defaultKinds);
 
         buildDistrictLayers(districts, labels);
